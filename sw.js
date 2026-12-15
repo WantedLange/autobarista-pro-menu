@@ -1,4 +1,4 @@
-const CACHE_NAME = 'autobarista-pro-v1';
+const CACHE_NAME = 'autobarista-pro-v2';
 
 const ASSETS = [
   './',

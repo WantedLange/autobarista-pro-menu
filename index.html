@@ -151,29 +151,18 @@
 
     <div class="barista-body">
       <div class="machine-panel" id="baristaMachinePanel"></div>
-      <div class="step-progress" id="baristaProgress"></div>
-
-      <div class="step-card">
-        <span class="step-kicker" id="baristaStepKicker"></span>
-        <p class="step-text" id="baristaStepText"></p>
-        <div class="timer-box" id="baristaTimerBox" hidden>
-          <span class="timer-clock" id="baristaTimerClock">00:00</span>
-          <div style="display:flex; gap:8px;">
-            <button class="btn-primary" id="baristaTimerStart"></button>
-            <button class="btn-secondary" id="baristaTimerReset"></button>
-          </div>
-        </div>
-      </div>
+      <div class="shot-selector-card" id="baristaShotCard"></div>
+      <div class="group-card" style="margin-bottom:0;" id="baristaCustomCard"></div>
 
       <div class="group-card" style="margin-bottom:0;">
         <h3 class="group-title" id="baristaIngTitle"></h3>
         <div class="ing-checklist" id="baristaIngList"></div>
       </div>
-    </div>
 
-    <div class="barista-footer">
-      <button class="btn-secondary" id="baristaPrev"></button>
-      <button class="btn-primary" id="baristaNext"></button>
+      <div class="group-card" style="margin-bottom:0;">
+        <h3 class="group-title" id="baristaStepsTitle"></h3>
+        <div class="steps-list" id="baristaStepsList"></div>
+      </div>
     </div>
   </div>
 

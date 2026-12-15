@@ -56,6 +56,7 @@ export function loadState() {
     pantry: new Set(Array.isArray(saved.pantry) ? saved.pantry : DEFAULT_PANTRY),
     favorites: new Set(Array.isArray(saved.favorites) ? saved.favorites : []),
     careLog: saved.careLog && typeof saved.careLog === 'object' ? saved.careLog : {},
+    customRecipes: saved.customRecipes && typeof saved.customRecipes === 'object' ? saved.customRecipes : {},
     importedFromUrl: false
   };
 
@@ -87,7 +88,8 @@ export function saveState(state) {
       milkId: state.milkId,
       pantry: [...state.pantry],
       favorites: [...state.favorites],
-      careLog: state.careLog
+      careLog: state.careLog,
+      customRecipes: state.customRecipes
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {

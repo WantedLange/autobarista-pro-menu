@@ -2,7 +2,7 @@ import { I18N } from '../data/i18n.js';
 import { DEFAULT_PANTRY, INGREDIENT_GROUPS, INGREDIENTS, MILK_OPTIONS } from '../data/ingredients.js';
 import { MAINTENANCE_TASKS } from '../data/maintenance.js';
 import { RECIPES } from '../data/recipes.js';
-import { createBaristaController } from './barista.js';
+import { createBaristaController, getEffectiveRecipe } from './barista.js';
 import { renderQrSvg } from './qr.js';
 import { encodePantryMask, loadState, saveState } from './state.js';
 
@@ -11,7 +11,10 @@ let activeTab = 'menu';
 let activeFilter = 'all';
 let searchQuery = '';
 
-const barista = createBaristaController(state);
+const barista = createBaristaController(state, {
+  onRecipeUpdated: () => renderMenu(),
+  onToast: (msg) => showToast(msg)
+});
 
 function showToast(msg) {
   const toast = document.getElementById('toast');
@@ -149,11 +152,13 @@ function renderMenu() {
       const missing = getMissingIngredients(r);
       const isFav = state.favorites.has(r.id);
       const isReady = missing.length === 0;
-      const m = r.machine;
+      const eff = getEffectiveRecipe(r, state);
+      const shotLabel =
+        eff.shots === 'single' ? t.shotSingle : eff.shots === 'triple' ? t.shotTriple : t.shotDouble;
       const frothTxt =
-        m.froth.setting === 'None'
+        eff.frothSetting === 'None'
           ? ''
-          : `<span class="spec-pill">${m.froth.setting} · ${m.froth.milkMl} ml (${milkOpt.machineMilkType})</span>`;
+          : `<span class="spec-pill">${eff.frothSetting} · ${eff.milkMl} ml (${milkOpt.machineMilkType})</span>`;
 
       const ingHtml = r.ingredients
         .map((ing) => {
@@ -176,17 +181,19 @@ function renderMenu() {
             </button>
           </div>
           <div class="spec-pills">
-            <span class="spec-pill is-program">${m.program}</span>
-            <span class="spec-pill">${m.volumeMl} ml</span>
+            <span class="spec-pill is-program">${eff.program}</span>
+            <span class="spec-pill">${shotLabel} Shot</span>
+            <span class="spec-pill">${eff.volumeMl} ml</span>
             <span class="spec-pill ${r.temp === 'iced' ? 'is-iced' : ''}">${r.temp === 'iced' ? '❄ Iced' : '🔥 Hot'}</span>
             ${frothTxt}
+            ${eff.isCustom ? `<span class="spec-pill is-program">★ ${t.customBadge}</span>` : ''}
           </div>
           <div class="recipe-ing-preview">${ingHtml}</div>
           <div class="recipe-card-foot">
             <span class="ready-badge ${isReady ? 'is-ready' : 'is-missing'}">
               ${isReady ? t.readyNow : t.missingCount.replace('{n}', missing.length)}
             </span>
-            <button class="btn-primary" data-barista="${r.id}">▶ ${t.startBarista}</button>
+            <button class="btn-primary" data-barista="${r.id}">${t.startBarista}</button>
           </div>
         </article>
       `;
