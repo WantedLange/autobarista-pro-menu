@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="da" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#130e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AutoBarista" />
+  <meta name="description" content="Mobile-first kaffeguide i milliliter til Ninja AutoBarista Pro (AE1051EU / AE1052EU)" />
+
+  <title>AutoBarista Pro · Home Coffee Bar</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/barista.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-logo" src="./icons/favicon.svg" alt="AutoBarista Pro" />
+        <div class="brand-text">
+          <span class="brand-title">AutoBarista Pro</span>
+          <span class="brand-sub" id="brandSub">Ninja AutoBarista Pro · alt i ml</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="langToggle" aria-label="Switch language">DA</button>
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- MENU VIEW -->
+    <section class="view-panel" data-panel="menu">
+      <div class="section-head">
+        <h1 class="section-title" id="menuTitle">Drikkevarer</h1>
+        <span class="section-meta" id="recipesCount"></span>
+      </div>
+
+      <div class="controls-stack">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            id="searchInput"
+            class="search-input"
+            type="search"
+            autocomplete="off"
+            placeholder="Søg efter kaffe, sirup eller program..."
+          />
+          <button class="search-clear" id="searchClear" hidden aria-label="Clear search">✕</button>
+        </div>
+
+        <div class="milk-bar">
+          <label class="milk-bar-label" id="milkBarLabel" for="milkSelect">Din mælk:</label>
+          <select id="milkSelect" class="milk-select"></select>
+          <span class="machine-mode-pill" id="machineMilkPill">Dairy</span>
+        </div>
+
+        <div class="chip-row" id="filterChips"></div>
+      </div>
+
+      <div class="recipe-grid" id="recipeGrid"></div>
+    </section>
+
+    <!-- PANTRY VIEW -->
+    <section class="view-panel" data-panel="pantry" hidden>
+      <div class="section-head">
+        <div>
+          <h1 class="section-title" id="pantryTitle">Hvad har du i køkkenet?</h1>
+          <p class="section-meta" id="pantrySub" style="margin:4px 0 0;"></p>
+        </div>
+      </div>
+      <div class="share-actions" style="justify-content:flex-start; margin-bottom:14px;">
+        <button class="btn-secondary" id="pantryResetBtn"></button>
+        <button class="btn-secondary" id="pantryAllBtn"></button>
+      </div>
+      <div id="pantryGroups"></div>
+    </section>
+
+    <!-- CARE VIEW -->
+    <section class="view-panel" data-panel="care" hidden>
+      <div class="section-head">
+        <div>
+          <h1 class="section-title" id="careTitle">Vedligeholdelse & Rengøring</h1>
+          <p class="section-meta" id="careSub" style="margin:4px 0 0;"></p>
+        </div>
+      </div>
+      <div class="care-list" id="careList"></div>
+    </section>
+
+    <!-- SHARE & PWA VIEW -->
+    <section class="view-panel" data-panel="share" hidden>
+      <div class="section-head">
+        <h1 class="section-title" id="shareTitle">Delt husstand & PWA</h1>
+      </div>
+
+      <div class="group-card">
+        <h2 class="group-title" id="shareQrTitle">Del ingrediensliste via QR-kode</h2>
+        <p class="recipe-sub" id="shareQrDesc"></p>
+        <div class="qr-box" id="qrContainer"></div>
+        <div class="share-actions">
+          <button class="btn-primary" id="copyShareLinkBtn"></button>
+        </div>
+      </div>
+
+      <div class="group-card">
+        <h2 class="group-title" id="pwaTitle">Installér som App (PWA)</h2>
+        <p class="recipe-sub" id="pwaDesc"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <div class="bottom-nav-inner">
+      <button class="nav-item is-active" data-tab="menu">
+        <span class="nav-icon">☕</span>
+        <span id="navLabelMenu">Menu</span>
+      </button>
+      <button class="nav-item" data-tab="pantry">
+        <span class="nav-icon">🥛</span>
+        <span id="navLabelPantry">Køkken</span>
+      </button>
+      <button class="nav-item" data-tab="care">
+        <span class="nav-icon">🧼</span>
+        <span id="navLabelCare">Pleje</span>
+        <span class="nav-badge" id="careBadge" hidden>0</span>
+      </button>
+      <button class="nav-item" data-tab="share">
+        <span class="nav-icon">📲</span>
+        <span id="navLabelShare">Del</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- BARISTA MODE MODAL -->
+  <div class="barista-modal" id="baristaModal" hidden role="dialog" aria-modal="true">
+    <div class="barista-header">
+      <button class="btn-secondary" id="baristaClose"></button>
+      <h2 class="barista-header-title" id="baristaTitle"></h2>
+      <button class="btn-secondary" id="baristaSpeak"></button>
+    </div>
+
+    <div class="barista-body">
+      <div class="machine-panel" id="baristaMachinePanel"></div>
+      <div class="step-progress" id="baristaProgress"></div>
+
+      <div class="step-card">
+        <span class="step-kicker" id="baristaStepKicker"></span>
+        <p class="step-text" id="baristaStepText"></p>
+        <div class="timer-box" id="baristaTimerBox" hidden>
+          <span class="timer-clock" id="baristaTimerClock">00:00</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-primary" id="baristaTimerStart"></button>
+            <button class="btn-secondary" id="baristaTimerReset"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="group-card" style="margin-bottom:0;">
+        <h3 class="group-title" id="baristaIngTitle"></h3>
+        <div class="ing-checklist" id="baristaIngList"></div>
+      </div>
+    </div>
+
+    <div class="barista-footer">
+      <button class="btn-secondary" id="baristaPrev"></button>
+      <button class="btn-primary" id="baristaNext"></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

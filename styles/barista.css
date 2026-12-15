@@ -1,0 +1,199 @@
+/* Full-screen Step-by-Step Barista Mode */
+.barista-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.barista-modal[hidden] {
+  display: none;
+}
+
+.barista-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.barista-header-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barista-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+  max-width: 700px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* AutoBarista Pro Interactive Display Card */
+.machine-panel {
+  background: linear-gradient(145deg, #211813, #120d0a);
+  color: #f8efe6;
+  border: 1px solid rgba(240, 164, 103, 0.28);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-lg);
+}
+
+.machine-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d9a77e;
+  margin-bottom: var(--space-3);
+}
+
+.machine-readout {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+@media (min-width: 520px) {
+  .machine-readout {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.readout-cell {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.readout-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #b79f8e;
+}
+
+.readout-value {
+  margin-top: 2px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff6ee;
+  font-family: var(--font-mono);
+}
+
+.readout-value.is-highlight {
+  color: #f2a365;
+}
+
+/* Step Card */
+.step-progress {
+  display: flex;
+  gap: 6px;
+}
+
+.step-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-pill);
+}
+
+.step-bar.is-done {
+  background: var(--ok);
+}
+
+.step-bar.is-current {
+  background: var(--accent);
+}
+
+.step-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.step-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-strong);
+}
+
+.step-text {
+  margin: 0;
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.timer-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-pill);
+  border: 1px solid var(--border);
+}
+
+.timer-clock {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.ing-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ing-chip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-pill);
+  font-size: 0.88rem;
+}
+
+.barista-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.barista-footer .btn-primary,
+.barista-footer .btn-secondary {
+  flex: 1;
+  min-height: 48px;
+}

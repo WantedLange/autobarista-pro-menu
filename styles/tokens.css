@@ -1,0 +1,90 @@
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --nav-height: 68px;
+  --header-height: 60px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Dark Roast (Default) */
+:root,
+[data-theme="dark"] {
+  --bg: #130e0b;
+  --bg-elevated: #1e1612;
+  --bg-card: #241b16;
+  --bg-card-hover: #2c211b;
+  --bg-pill: #2f241e;
+  --border: rgba(255, 232, 210, 0.1);
+  --border-strong: rgba(255, 232, 210, 0.2);
+
+  --text: #f7efe6;
+  --text-muted: #bba999;
+  --text-soft: #8d7a6a;
+
+  --accent: #e08d4f;
+  --accent-strong: #f0a467;
+  --accent-soft: rgba(224, 141, 79, 0.16);
+  --accent-text: #1a110b;
+
+  --ok: #5ec287;
+  --ok-soft: rgba(94, 194, 135, 0.15);
+  --warn: #f0b65a;
+  --warn-soft: rgba(240, 182, 90, 0.15);
+  --danger: #eb6f6f;
+  --danger-soft: rgba(235, 111, 111, 0.16);
+
+  --ice: #7ac7f0;
+  --ice-soft: rgba(122, 199, 240, 0.15);
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.48);
+  --glass: rgba(19, 14, 11, 0.86);
+}
+
+/* Light Roast (Warm Cream) */
+[data-theme="light"] {
+  --bg: #faf5ef;
+  --bg-elevated: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f5ece2;
+  --bg-pill: #efe5da;
+  --border: rgba(54, 34, 20, 0.1);
+  --border-strong: rgba(54, 34, 20, 0.2);
+
+  --text: #221712;
+  --text-muted: #665244;
+  --text-soft: #8f7b6d;
+
+  --accent: #b85d22;
+  --accent-strong: #9e4c17;
+  --accent-soft: rgba(184, 93, 34, 0.12);
+  --accent-text: #ffffff;
+
+  --ok: #20854b;
+  --ok-soft: rgba(32, 133, 75, 0.12);
+  --warn: #b8730e;
+  --warn-soft: rgba(184, 115, 14, 0.14);
+  --danger: #c43b3b;
+  --danger-soft: rgba(196, 59, 59, 0.12);
+
+  --ice: #1b7db3;
+  --ice-soft: rgba(27, 125, 179, 0.12);
+
+  --shadow-sm: 0 2px 10px rgba(48, 28, 14, 0.06);
+  --shadow-lg: 0 14px 36px rgba(48, 28, 14, 0.14);
+  --glass: rgba(250, 245, 239, 0.9);
+}

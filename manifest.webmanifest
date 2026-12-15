@@ -1,0 +1,26 @@
+{
+  "name": "AutoBarista Pro — Home Coffee Bar",
+  "short_name": "AutoBarista",
+  "description": "Mobile-first kaffeguide i milliliter til Ninja AutoBarista Pro (AE1051EU / AE1052EU)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16110e",
+  "theme_color": "#16110e",
+  "lang": "da",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
