@@ -1,6 +1,5 @@
 import { I18N } from '../data/i18n.js';
 import { INGREDIENTS, MILK_OPTIONS } from '../data/ingredients.js';
-import { saveState } from './state.js';
 import { isSpeechSupported, speakText, stopSpeaking } from './speech.js';
 
 const SHOT_ML = {
@@ -9,8 +8,11 @@ const SHOT_ML = {
   triple: 95
 };
 
-const STRENGTH_OPTIONS = ['Light', 'Balanced', 'Rich'];
-const FROTH_OPTIONS = ['None', 'Steamed Milk', 'Thin Froth', 'Thick Froth', 'Extra Thick Froth', 'Cold Foam'];
+const SHOT_SCALE = {
+  single: 0.7,
+  double: 1,
+  triple: 1.35
+};
 
 export function getDefaultShots(recipe) {
   if (recipe.machine.program === 'Espresso' && recipe.machine.volumeMl <= 40) {
@@ -19,114 +21,82 @@ export function getDefaultShots(recipe) {
   return 'double';
 }
 
-export function getEffectiveRecipe(recipe, state) {
-  const custom = state.customRecipes?.[recipe.id];
+function roundTo5(val) {
+  return Math.max(5, Math.round(val / 5) * 5);
+}
+
+export function getScaledRecipe(recipe, shots) {
   const baseShots = getDefaultShots(recipe);
-  const shots = custom?.shots || baseShots;
-  const baseShotMl = SHOT_ML[baseShots];
-  const newShotMl = SHOT_ML[shots];
-  const shotDelta = newShotMl - baseShotMl;
+  const ratio = SHOT_SCALE[shots] / SHOT_SCALE[baseShots];
+  const shotMl = SHOT_ML[shots];
 
   const baseMilkMl = recipe.machine.froth.milkMl || 0;
-  const milkMl = typeof custom?.milkMl === 'number' ? custom.milkMl : baseMilkMl;
-  const milkDelta = milkMl - baseMilkMl;
-
-  const strength = custom?.strength || recipe.machine.strength;
-  const frothSetting = custom?.frothSetting || recipe.machine.froth.setting;
+  const milkMl = baseMilkMl > 0 ? roundTo5(baseMilkMl * ratio) : 0;
 
   let program = recipe.machine.program;
-  if (shots === 'single' && program === 'Double Espresso') program = 'Espresso';
-  else if (shots === 'double' && program === 'Espresso') program = 'Double Espresso';
-  else if (shots === 'triple' && (program === 'Espresso' || program === 'Double Espresso')) {
-    program = 'Double + Single';
+  if (shots === 'single' && program === 'Double Espresso') {
+    program = 'Espresso';
+  } else if (shots === 'double' && program === 'Espresso') {
+    program = 'Double Espresso';
+  } else if (shots === 'triple') {
+    if (program === 'Espresso' || program === 'Double Espresso') {
+      program = 'Double + Single';
+    } else {
+      program = `${program} (+1 Shot)`;
+    }
   }
 
-  const volumeMl = Math.max(25, recipe.machine.volumeMl + shotDelta + milkDelta);
+  const volumeMl =
+    shots === baseShots
+      ? recipe.machine.volumeMl
+      : roundTo5(
+          recipe.machine.volumeMl === SHOT_ML[baseShots] || recipe.machine.volumeMl <= 65
+            ? shotMl
+            : recipe.machine.volumeMl * ratio
+        );
 
   return {
-    isCustom: Boolean(custom),
     shots,
-    shotMl: newShotMl,
+    baseShots,
+    ratio,
+    shotMl,
     milkMl,
-    strength,
-    frothSetting,
     program,
     volumeMl
   };
 }
 
-export function createBaristaController(state, { onRecipeUpdated, onToast } = {}) {
+function scaleAmountText(text, ratio) {
+  if (ratio === 1) return text;
+  return text.replace(/(\d+)\s*ml\b/gi, (_, num) => `${roundTo5(Number(num) * ratio)} ml`);
+}
+
+export function createBaristaController(state) {
   const modal = document.getElementById('baristaModal');
   const titleEl = document.getElementById('baristaTitle');
   const closeBtn = document.getElementById('baristaClose');
   const speakBtn = document.getElementById('baristaSpeak');
   const machinePanel = document.getElementById('baristaMachinePanel');
   const shotCard = document.getElementById('baristaShotCard');
-  const customCard = document.getElementById('baristaCustomCard');
   const ingTitle = document.getElementById('baristaIngTitle');
   const ingList = document.getElementById('baristaIngList');
   const stepsTitle = document.getElementById('baristaStepsTitle');
   const stepsList = document.getElementById('baristaStepsList');
 
   let activeRecipe = null;
-  let draft = null;
-  const timers = new Map();
-
-  function clearAllTimers() {
-    for (const entry of timers.values()) {
-      if (entry.interval) clearInterval(entry.interval);
-    }
-    timers.clear();
-  }
-
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
+  let selectedShots = 'double';
 
   function getIngredientLabel(id, lang) {
     const item = INGREDIENTS.find((i) => i.id === id);
     return item ? item.name[lang] : id;
   }
 
-  function initDraft(recipe) {
-    const eff = getEffectiveRecipe(recipe, state);
-    draft = {
-      shots: eff.shots,
-      milkMl: eff.milkMl,
-      strength: eff.strength,
-      frothSetting: eff.frothSetting
-    };
-  }
-
-  function computeDraftView(recipe) {
-    const baseShots = getDefaultShots(recipe);
-    const baseShotMl = SHOT_ML[baseShots];
-    const newShotMl = SHOT_ML[draft.shots];
-    const shotDelta = newShotMl - baseShotMl;
-    const baseMilkMl = recipe.machine.froth.milkMl || 0;
-    const milkDelta = draft.milkMl - baseMilkMl;
-
-    let program = recipe.machine.program;
-    if (draft.shots === 'single' && program === 'Double Espresso') program = 'Espresso';
-    else if (draft.shots === 'double' && program === 'Espresso') program = 'Double Espresso';
-    else if (draft.shots === 'triple' && (program === 'Espresso' || program === 'Double Espresso')) {
-      program = 'Double + Single';
-    } else if (draft.shots === 'triple') {
-      program = `${program} (+1 Shot)`;
-    }
-
-    const volumeMl = Math.max(25, recipe.machine.volumeMl + shotDelta + milkDelta);
-    return { program, volumeMl, shotMl: newShotMl };
-  }
-
   function render() {
-    if (!activeRecipe || !draft) return;
+    if (!activeRecipe) return;
     const t = I18N[state.lang];
     const milkOpt = MILK_OPTIONS.find((m) => m.id === state.milkId) || MILK_OPTIONS[0];
     const m = activeRecipe.machine;
-    const view = computeDraftView(activeRecipe);
+    const scaled = getScaledRecipe(activeRecipe, selectedShots);
 
     titleEl.textContent = activeRecipe.title[state.lang];
     closeBtn.textContent = t.baristaClose;
@@ -134,11 +104,11 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
     speakBtn.textContent = `🔊 ${t.baristaSpeak}`;
 
     const frothDisplay =
-      draft.frothSetting === 'None'
+      m.froth.setting === 'None'
         ? t.noFroth
-        : `${draft.frothSetting} (${draft.milkMl} ml)`;
+        : `${m.froth.setting} (${scaled.milkMl} ml)`;
     const milkTypeDisplay =
-      draft.frothSetting === 'None' && draft.milkMl === 0 ? '—' : milkOpt.machineMilkType;
+      m.froth.setting === 'None' && scaled.milkMl === 0 ? '—' : milkOpt.machineMilkType;
 
     machinePanel.innerHTML = `
       <div class="machine-panel-top">
@@ -148,15 +118,15 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
       <div class="machine-readout">
         <div class="readout-cell">
           <div class="readout-label">${t.lblProgram}</div>
-          <div class="readout-value is-highlight">${view.program}</div>
+          <div class="readout-value is-highlight">${scaled.program}</div>
         </div>
         <div class="readout-cell">
           <div class="readout-label">${t.lblVolume}</div>
-          <div class="readout-value">${view.volumeMl} ml</div>
+          <div class="readout-value">${scaled.volumeMl} ml</div>
         </div>
         <div class="readout-cell">
           <div class="readout-label">${t.lblStrength}</div>
-          <div class="readout-value">${draft.strength}</div>
+          <div class="readout-value">${m.strength}</div>
         </div>
         <div class="readout-cell">
           <div class="readout-label">${t.lblFroth}</div>
@@ -173,7 +143,6 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
       </div>
     `;
 
-    // Shot selector (Single / Double / Triple)
     shotCard.innerHTML = `
       <h3 class="group-title">${t.shotSelectorLabel}</h3>
       <div class="shot-segmented">
@@ -184,7 +153,7 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
         ]
           .map(
             (s) => `
-          <button class="shot-btn ${draft.shots === s.id ? 'is-active' : ''}" data-shot="${s.id}">
+          <button class="shot-btn ${selectedShots === s.id ? 'is-active' : ''}" data-shot="${s.id}">
             <strong>${s.label}</strong>
             <span>${s.ml} ml</span>
           </button>
@@ -194,54 +163,6 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
       </div>
     `;
 
-    // Customizer card
-    const showMilkControls = draft.milkMl > 0 || activeRecipe.ingredients.some((i) => i.id === 'milk');
-    customCard.innerHTML = `
-      <h3 class="group-title">${t.customizeTitle}</h3>
-      <div class="customizer-grid">
-        <div class="custom-row">
-          <span class="custom-label">${t.customizeStrength}</span>
-          <div class="pill-toggle-group">
-            ${STRENGTH_OPTIONS.map(
-              (st) => `<button class="mini-pill ${draft.strength === st ? 'is-active' : ''}" data-strength="${st}">${st}</button>`
-            ).join('')}
-          </div>
-        </div>
-
-        ${
-          showMilkControls
-            ? `
-          <div class="custom-row">
-            <span class="custom-label">${t.customizeMilkMl}</span>
-            <div class="stepper">
-              <button class="stepper-btn" data-milk-delta="-20" aria-label="Decrease milk">−</button>
-              <span class="stepper-val">${draft.milkMl} ml</span>
-              <button class="stepper-btn" data-milk-delta="20" aria-label="Increase milk">+</button>
-            </div>
-          </div>
-          <div class="custom-row">
-            <span class="custom-label">${t.customizeFroth}</span>
-            <div class="pill-toggle-group">
-              ${FROTH_OPTIONS.map(
-                (fr) =>
-                  `<button class="mini-pill ${draft.frothSetting === fr ? 'is-active' : ''}" data-froth="${fr}">${
-                    fr === 'None' ? t.noFroth : fr
-                  }</button>`
-              ).join('')}
-            </div>
-          </div>
-        `
-            : ''
-        }
-
-        <div class="custom-actions">
-          <button class="btn-secondary" id="customResetBtn">${t.customizeReset}</button>
-          <button class="btn-primary" id="customSaveBtn">${t.customizeSave}</button>
-        </div>
-      </div>
-    `;
-
-    // Ingredients list (live-scaled)
     ingTitle.textContent = t.baristaIngredients;
     ingList.innerHTML = activeRecipe.ingredients
       .map((ing) => {
@@ -251,11 +172,21 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
             ? milkOpt.name[state.lang]
             : getIngredientLabel(ing.id, state.lang);
 
-        let amountText = ing.amount[state.lang];
-        if (ing.id === 'milk' && draft.milkMl > 0) {
-          amountText = `${draft.milkMl} ml`;
-        } else if (isEspresso && activeRecipe.machine.program !== 'Drip Coffee' && activeRecipe.machine.program !== 'Cold Brew') {
-          amountText = `${view.shotMl} ml (${draft.shots})`;
+        let amountText = scaleAmountText(ing.amount[state.lang], scaled.ratio);
+        if (ing.id === 'milk' && scaled.milkMl > 0) {
+          amountText = `${scaled.milkMl} ml`;
+        } else if (
+          isEspresso &&
+          m.program !== 'Drip Coffee' &&
+          m.program !== 'Cold Brew'
+        ) {
+          const shotWord =
+            selectedShots === 'single'
+              ? t.shotSingle
+              : selectedShots === 'triple'
+              ? t.shotTriple
+              : t.shotDouble;
+          amountText = `${scaled.shotMl} ml (${shotWord})`;
         }
 
         return `
@@ -267,50 +198,32 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
       })
       .join('');
 
-    // Unified numbered steps list
     stepsTitle.textContent = t.baristaStepsTitle;
     stepsList.innerHTML = activeRecipe.steps
-      .map((step, idx) => {
-        const hasTimer = step.timer && step.timer > 0;
-        const timerEntry = timers.get(idx);
-        const rem = timerEntry ? timerEntry.remaining : step.timer || 0;
-        return `
+      .map(
+        (step, idx) => `
           <div class="step-row">
             <span class="step-num">${idx + 1}</span>
             <div class="step-content">
-              <p class="step-row-text">${step[state.lang]}</p>
-              ${
-                hasTimer
-                  ? `
-                <div class="inline-timer">
-                  <span class="timer-clock" data-timer-clock="${idx}">${formatTime(rem)}</span>
-                  <button class="btn-secondary" style="min-height:34px; padding:0 12px;" data-timer-start="${idx}">${t.baristaTimerStart}</button>
-                  <button class="btn-secondary" style="min-height:34px; padding:0 12px;" data-timer-reset="${idx}">${t.baristaTimerReset}</button>
-                </div>
-              `
-                  : ''
-              }
+              <p class="step-row-text">${scaleAmountText(step[state.lang], scaled.ratio)}</p>
             </div>
           </div>
-        `;
-      })
+        `
+      )
       .join('');
   }
 
   function open(recipe) {
-    clearAllTimers();
     activeRecipe = recipe;
-    initDraft(recipe);
+    selectedShots = getDefaultShots(recipe);
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
     render();
   }
 
   function close() {
-    clearAllTimers();
     stopSpeaking();
     activeRecipe = null;
-    draft = null;
     modal.hidden = true;
     document.body.style.overflow = '';
   }
@@ -319,96 +232,18 @@ export function createBaristaController(state, { onRecipeUpdated, onToast } = {}
 
   speakBtn.addEventListener('click', () => {
     if (!activeRecipe) return;
-    const allText = activeRecipe.steps.map((s, i) => `${i + 1}. ${s[state.lang]}`).join(' ');
+    const scaled = getScaledRecipe(activeRecipe, selectedShots);
+    const allText = activeRecipe.steps
+      .map((s, i) => `${i + 1}. ${scaleAmountText(s[state.lang], scaled.ratio)}`)
+      .join(' ');
     speakText(allText, state.lang);
   });
 
   shotCard.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-shot]');
-    if (!btn || !draft) return;
-    draft.shots = btn.dataset.shot;
+    if (!btn) return;
+    selectedShots = btn.dataset.shot;
     render();
-  });
-
-  customCard.addEventListener('click', (e) => {
-    if (!draft || !activeRecipe) return;
-    const strBtn = e.target.closest('[data-strength]');
-    if (strBtn) {
-      draft.strength = strBtn.dataset.strength;
-      render();
-      return;
-    }
-
-    const frothBtn = e.target.closest('[data-froth]');
-    if (frothBtn) {
-      draft.frothSetting = frothBtn.dataset.froth;
-      render();
-      return;
-    }
-
-    const deltaBtn = e.target.closest('[data-milk-delta]');
-    if (deltaBtn) {
-      const delta = Number(deltaBtn.dataset.milkDelta);
-      draft.milkMl = Math.max(0, Math.min(400, draft.milkMl + delta));
-      render();
-      return;
-    }
-
-    if (e.target.closest('#customSaveBtn')) {
-      state.customRecipes[activeRecipe.id] = { ...draft };
-      saveState(state);
-      onRecipeUpdated?.();
-      onToast?.(I18N[state.lang].customSavedToast);
-      render();
-      return;
-    }
-
-    if (e.target.closest('#customResetBtn')) {
-      delete state.customRecipes[activeRecipe.id];
-      saveState(state);
-      initDraft(activeRecipe);
-      onRecipeUpdated?.();
-      onToast?.(I18N[state.lang].customResetToast);
-      render();
-    }
-  });
-
-  stepsList.addEventListener('click', (e) => {
-    if (!activeRecipe) return;
-    const startBtn = e.target.closest('[data-timer-start]');
-    if (startBtn) {
-      const idx = Number(startBtn.dataset.timerStart);
-      const step = activeRecipe.steps[idx];
-      if (!step) return;
-      let entry = timers.get(idx);
-      if (!entry) {
-        entry = { remaining: step.timer, interval: null };
-        timers.set(idx, entry);
-      }
-      if (entry.interval) return;
-      entry.interval = setInterval(() => {
-        if (entry.remaining > 0) {
-          entry.remaining--;
-          const clockEl = stepsList.querySelector(`[data-timer-clock="${idx}"]`);
-          if (clockEl) clockEl.textContent = formatTime(entry.remaining);
-        } else {
-          clearInterval(entry.interval);
-          entry.interval = null;
-        }
-      }, 1000);
-      return;
-    }
-
-    const resetBtn = e.target.closest('[data-timer-reset]');
-    if (resetBtn) {
-      const idx = Number(resetBtn.dataset.timerReset);
-      const step = activeRecipe.steps[idx];
-      const entry = timers.get(idx);
-      if (entry?.interval) clearInterval(entry.interval);
-      timers.set(idx, { remaining: step.timer, interval: null });
-      const clockEl = stepsList.querySelector(`[data-timer-clock="${idx}"]`);
-      if (clockEl) clockEl.textContent = formatTime(step.timer);
-    }
   });
 
   return { open, close, refresh: render };
